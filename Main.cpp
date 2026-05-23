@@ -7,16 +7,17 @@ struct Boid {
     Vector2 center_position;
     Vector2 velocity;
     float radius;
-    Color color = BLUE;
+    Color color = BLACK;
 };
 
 int main()
 {
+    // Configuration
     constexpr int screenWidth = 800;
     constexpr int screenHeight = 800;
     constexpr int numBoids = 100;
     constexpr float initialSpeed = 80.0f;
-    constexpr int neighborRadius = 50;
+    constexpr int neighborRadius = 25;
 
     InitWindow(screenWidth, screenHeight, "boid");
     SetTargetFPS(60);
@@ -24,6 +25,7 @@ int main()
     std::vector<Boid> boids;
     boids.reserve(numBoids);
 
+    // Initialize boids with random positions and velocities
     for (int i = 0; i < numBoids; ++i) {
         Boid boid;
 
@@ -49,11 +51,12 @@ int main()
         boids.push_back(boid);
     }
 
+    // Main loop
     while (!WindowShouldClose())
     {
         float dt = GetFrameTime();
 
-        // collision with walls
+        // Handle collision
         for (auto& boid : boids) {
             boid.center_position.x += boid.velocity.x * dt;
             boid.center_position.y += boid.velocity.y * dt;
@@ -74,33 +77,25 @@ int main()
                 boid.center_position.y = screenHeight - boid.radius;
                 boid.velocity.y *= -1;
             }
-            // for (auto& boid : boids) {
-            //     if (&boid == &boid) continue;
-            //
-            //     float dx = boid.position.x - boid.position.x;
-            //     float dy = boid.position.y - boid.position.y;
-            //
-            //     if (dx * dx + dy * dy < neighborRadius*neighborRadius) {
-            //         // simple separation behavior
-            //
-            //     }
-            // }
-        }
 
-        // boids[0].color = BLUE;
-        // for (auto& boid : boids) {
-        //     if (&boid == &boids[0]) continue;
-        //
-        //     float dx = boid.center_position.x - boids[0].center_position.x;
-        //     float dy = boid.center_position.y - boids[0].center_position.y;
-        //
-        //     if (dx * dx + dy * dy < neighborRadius*neighborRadius) {
-        //         // simple separation behavior
-        //         boid.color = RED;
-        //     }else {
-        //         boid.color = BLACK;
-        //     }
-        // }
+            // Separation
+            Vector2 separation_force_vector = {0, 0};
+            for (auto& other : boids) {
+                if (&other == &boid) continue;
+
+                Vector2 offset = boid.center_position - other.center_position;
+                float distSq = offset.x * offset.x + offset.y * offset.y;
+
+                if (distSq > 0.0001f && distSq < neighborRadius * neighborRadius) {
+                    float dist = sqrtf(distSq);
+                    separation_force_vector += Vector2Normalize(offset) * (neighborRadius - dist) / neighborRadius;
+                }
+            }
+            boid.velocity += separation_force_vector * 500.0f * dt;
+            boid.velocity = Vector2ClampValue(boid.velocity, 60.0f, 120.0f);
+
+
+        }
 
         // draw
         BeginDrawing();
