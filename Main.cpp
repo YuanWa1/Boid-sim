@@ -4,9 +4,9 @@
 #include "raymath.h"
 
 struct Boid {
-    Vector2 center_position;
-    Vector2 velocity;
-    float radius;
+    Vector2 center_position = {0.0f, 0.0f};
+    Vector2 velocity = {0.0f, 0.0f};
+    float radius = 0.0f;
     Color color = BLACK;
 };
 
@@ -17,7 +17,10 @@ int main()
     constexpr int screenHeight = 800;
     constexpr int numBoids = 100;
     constexpr float initialSpeed = 80.0f;
-    constexpr int neighborRadius = 25;
+    constexpr int SeparationRadius = 20.0f;
+    constexpr float alignmentRadius = 50.0f;
+    constexpr float maxSpeed = 120.0f;
+    constexpr float minSpeed = 60.0f;
 
     InitWindow(screenWidth, screenHeight, "boid");
     SetTargetFPS(60);
@@ -29,7 +32,7 @@ int main()
     for (int i = 0; i < numBoids; ++i) {
         Boid boid;
 
-        boid.radius = GetRandomValue(0, 100) / 100.0f + 5.0f;
+        boid.radius = static_cast<float>(GetRandomValue(0, 100)) / 100.0f + 5.0f;
 
         boid.center_position = {
             static_cast<float>(GetRandomValue(
@@ -42,7 +45,7 @@ int main()
             ))
         };
 
-        float angle = GetRandomValue(0, 360) * DEG2RAD;
+        float angle = static_cast<float>(GetRandomValue(0, 360)) * DEG2RAD;
         boid.velocity = {
             cosf(angle) * initialSpeed,
             sinf(angle) * initialSpeed
@@ -86,15 +89,35 @@ int main()
                 Vector2 offset = boid.center_position - other.center_position;
                 float distSq = offset.x * offset.x + offset.y * offset.y;
 
-                if (distSq > 0.0001f && distSq < neighborRadius * neighborRadius) {
+                if (distSq > 0.0001f && distSq < SeparationRadius * SeparationRadius) {
                     float dist = sqrtf(distSq);
-                    separation_force_vector += Vector2Normalize(offset) * (neighborRadius - dist) / neighborRadius;
+                    separation_force_vector += Vector2Normalize(offset) * (SeparationRadius - dist) / SeparationRadius;
                 }
             }
             boid.velocity += separation_force_vector * 500.0f * dt;
-            boid.velocity = Vector2ClampValue(boid.velocity, 60.0f, 120.0f);
 
+            // Alignment
+            Vector2 alignment_force_vector = {0, 0};
+            int neighborCount = 0;
 
+            for (auto& other : boids) {
+                if (&other == &boid) continue;
+
+                Vector2 offset = boid.center_position - other.center_position;
+                float distSq = offset.x * offset.x + offset.y * offset.y;
+
+                if (distSq > 0.0001f && distSq < alignmentRadius * alignmentRadius) {
+                    alignment_force_vector += other.velocity;
+                    neighborCount++;
+                }
+            }
+
+            if (neighborCount > 0) {
+                alignment_force_vector /= static_cast<float>(neighborCount);
+                boid.velocity += (Vector2Normalize(alignment_force_vector) * maxSpeed - boid.velocity) * dt;
+            }
+
+            boid.velocity = Vector2ClampValue(boid.velocity, minSpeed, maxSpeed);
         }
 
         // draw
