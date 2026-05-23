@@ -1,12 +1,13 @@
 #include <cmath>
 #include <vector>
 #include "raylib.h"
+#include "raymath.h"
 
 struct Boid {
-    Vector2 position;
+    Vector2 center_position;
     Vector2 velocity;
     float radius;
-    Color color = BLACK;
+    Color color = BLUE;
 };
 
 int main()
@@ -28,7 +29,7 @@ int main()
 
         boid.radius = GetRandomValue(0, 100) / 100.0f + 5.0f;
 
-        boid.position = {
+        boid.center_position = {
             static_cast<float>(GetRandomValue(
                 static_cast<int>(boid.radius),
                 static_cast<int>(screenWidth - boid.radius)
@@ -52,25 +53,25 @@ int main()
     {
         float dt = GetFrameTime();
 
-        // update
+        // collision with walls
         for (auto& boid : boids) {
-            boid.position.x += boid.velocity.x * dt;
-            boid.position.y += boid.velocity.y * dt;
+            boid.center_position.x += boid.velocity.x * dt;
+            boid.center_position.y += boid.velocity.y * dt;
 
-            if (boid.position.x - boid.radius < 0) {
-                boid.position.x = boid.radius;
+            if (boid.center_position.x - boid.radius < 0) {
+                boid.center_position.x = boid.radius;
                 boid.velocity.x *= -1;
             }
-            if (boid.position.x + boid.radius > screenWidth) {
-                boid.position.x = screenWidth - boid.radius;
+            if (boid.center_position.x + boid.radius > screenWidth) {
+                boid.center_position.x = screenWidth - boid.radius;
                 boid.velocity.x *= -1;
             }
-            if (boid.position.y - boid.radius < 0) {
-                boid.position.y = boid.radius;
+            if (boid.center_position.y - boid.radius < 0) {
+                boid.center_position.y = boid.radius;
                 boid.velocity.y *= -1;
             }
-            if (boid.position.y + boid.radius > screenHeight) {
-                boid.position.y = screenHeight - boid.radius;
+            if (boid.center_position.y + boid.radius > screenHeight) {
+                boid.center_position.y = screenHeight - boid.radius;
                 boid.velocity.y *= -1;
             }
             // for (auto& boid : boids) {
@@ -86,27 +87,62 @@ int main()
             // }
         }
 
-        boids[0].color = BLUE;
-        for (auto& boid : boids) {
-            if (&boid == &boids[0]) continue;
-
-            float dx = boid.position.x - boid.position.x;
-            float dy = boid.position.y - boid.position.y;
-
-            if (dx * dx + dy * dy < neighborRadius*neighborRadius) {
-                // simple separation behavior
-                boid.color = RED;
-            }
-        }
+        // boids[0].color = BLUE;
+        // for (auto& boid : boids) {
+        //     if (&boid == &boids[0]) continue;
+        //
+        //     float dx = boid.center_position.x - boids[0].center_position.x;
+        //     float dy = boid.center_position.y - boids[0].center_position.y;
+        //
+        //     if (dx * dx + dy * dy < neighborRadius*neighborRadius) {
+        //         // simple separation behavior
+        //         boid.color = RED;
+        //     }else {
+        //         boid.color = BLACK;
+        //     }
+        // }
 
         // draw
         BeginDrawing();
         ClearBackground(RAYWHITE);
 
-        DrawCircleLines()
-
         for (const auto& boid : boids) {
-            DrawCircleV(boid.position, boid.radius, BLACK);
+            Vector2 forward = Vector2Normalize(boid.velocity) * 1.5f;
+
+            if (Vector2Length(boid.velocity) < 0.0001f)
+            {
+                forward = (Vector2){ 1.0f, 0.0f };
+            }
+
+            Vector2 right = {
+                forward.y,
+                -forward.x
+            };
+
+            float R = boid.radius;
+            float halfWidth = R * 0.8660254f; // sqrt(3) / 2
+
+            Vector2 front = {
+                boid.center_position.x + forward.x * R,
+                boid.center_position.y + forward.y * R
+            };
+
+            Vector2 backCenter = {
+                boid.center_position.x - forward.x * R * 0.5f,
+                boid.center_position.y - forward.y * R * 0.5f
+            };
+
+            Vector2 leftBack = {
+                backCenter.x - right.x * halfWidth,
+                backCenter.y - right.y * halfWidth
+            };
+
+            Vector2 rightBack = {
+                backCenter.x + right.x * halfWidth,
+                backCenter.y + right.y * halfWidth
+            };
+
+            DrawTriangle(front, rightBack, leftBack, boid.color);
         }
 
         EndDrawing();
