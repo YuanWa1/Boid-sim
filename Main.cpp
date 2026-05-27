@@ -28,6 +28,7 @@
         constexpr float alignmentRadius = 50.0f;
         constexpr float maxSpeed = 120.0f;
         constexpr float minSpeed = 60.0f;
+        constexpr float maxForce = 500.0f;
 
         InitWindow(screenWidth, screenHeight, "boid");
         SetTargetFPS(60);
@@ -93,55 +94,51 @@
                     }
                 }
 
-                steering[i].separation = separation_force_vector * 500.0f * dt;
+                steering[i].separation = separation_force_vector;
                 steering[i].alignment = alignment_force_vector;
                 steering[i].cohesion = cohesion_force_vector;
                 steering[i].neighborCount = neighborCount;
             }
 
             // Apply steering
+            float separationWeight = 1.5f;
+            float alignmentWeight = 1.2f;
+            float cohesionWeight = 0.5f;
+
             for (size_t i = 0; i < boids.size(); ++i) {
                 auto& boid = boids[i];
                 auto& s = steering[i];
 
-                boid.velocity += s.separation;
-
-                if (s.neighborCount > 0) {
-                    s.alignment /= static_cast<float>(s.neighborCount);
-                    s.cohesion /= static_cast<float>(s.neighborCount);
-
-                    boid.velocity += (Vector2Normalize(s.alignment) * maxSpeed - boid.velocity) * dt;
-
-                    Vector2 toCenter = s.cohesion - boid.center_position;
-                    if (Vector2LengthSqr(toCenter) > 0.0001f) {
-                        Vector2 desired_velocity = Vector2Normalize(toCenter) * maxSpeed;
-                        Vector2 cohesion_steering = (desired_velocity - boid.velocity)*0.5f;
-                        cohesion_steering = Vector2ClampValue(cohesion_steering, 0.0f, 40.0f);
-
-                        boid.velocity += cohesion_steering * dt;
-                    }
+                Vector2 totalForce = {0,0};
+                if (Vector2LengthSqr(s.separation) > 0.0001f){
+                    totalForce += (Vector2Normalize(s.separation) * maxSpeed - boid.velocity) * separationWeight;
                 }
 
+                if (s.neighborCount > 0) {
+                    totalForce += (Vector2Normalize(s.alignment / s.neighborCount) * maxSpeed - boid.velocity) * alignmentWeight;
+                    totalForce += (Vector2Normalize((s.cohesion / s.neighborCount) - boid.center_position)* maxSpeed - boid.velocity) * cohesionWeight;
+                }
+
+                totalForce = Vector2ClampValue(totalForce, 0.0f, maxForce);
+
+                boid.velocity += totalForce * dt;
                 boid.velocity = Vector2ClampValue(boid.velocity, minSpeed, maxSpeed);
 
                 boid.center_position.x += boid.velocity.x * dt;
                 boid.center_position.y += boid.velocity.y * dt;
 
-                if (boid.center_position.x - boid.radius < 0) {
-                    boid.center_position.x = boid.radius;
-                    boid.velocity.x *= -1;
+                // Wrap around screen edges
+                if (boid.center_position.x < 0) {
+                    boid.center_position.x = screenWidth;
                 }
-                if (boid.center_position.x + boid.radius > screenWidth) {
-                    boid.center_position.x = screenWidth - boid.radius;
-                    boid.velocity.x *= -1;
+                if (boid.center_position.x > screenWidth) {
+                    boid.center_position.x = 0;
                 }
-                if (boid.center_position.y - boid.radius < 0) {
-                    boid.center_position.y = boid.radius;
-                    boid.velocity.y *= -1;
+                if (boid.center_position.y < 0) {
+                    boid.center_position.y = screenHeight;
                 }
-                if (boid.center_position.y + boid.radius > screenHeight) {
-                    boid.center_position.y = screenHeight - boid.radius;
-                    boid.velocity.y *= -1;
+                if (boid.center_position.y > screenHeight) {
+                    boid.center_position.y = 0;
                 }
             }
 
