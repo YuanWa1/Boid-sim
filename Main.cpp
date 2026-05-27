@@ -17,6 +17,13 @@
         int neighborCount = 0;
     };
 
+    bool CanSee180(const Boid& boid, const Boid& other)
+    {
+        Vector2 toOther = other.center_position - boid.center_position;
+
+        return Vector2DotProduct(toOther, boid.velocity) > 0.0f;
+    }
+
     int main()
     {
         // Configuration
@@ -25,7 +32,7 @@
         constexpr int numBoids = 100;
         constexpr float initialSpeed = 80.0f;
         constexpr float separationRadius = 20.0f;
-        constexpr float alignmentRadius = 50.0f;
+        constexpr float alignmentRadius = 60.0f;
         constexpr float maxSpeed = 120.0f;
         constexpr float minSpeed = 60.0f;
         constexpr float maxForce = 500.0f;
@@ -87,7 +94,7 @@
                         separation_force_vector += Vector2Normalize(offset) * (separationRadius - dist) / separationRadius;
                     }
 
-                    if (distSq > 0.0001f && distSq < alignmentRadius * alignmentRadius) {
+                    if (distSq > 0.0001f && distSq < alignmentRadius * alignmentRadius && CanSee180(boid,other)) {
                         alignment_force_vector += other.velocity;
                         cohesion_force_vector += other.center_position;
                         neighborCount++;
@@ -103,7 +110,7 @@
             // Apply steering
             float separationWeight = 1.5f;
             float alignmentWeight = 1.2f;
-            float cohesionWeight = 0.5f;
+            float cohesionWeight = 0.8f;
 
             for (size_t i = 0; i < boids.size(); ++i) {
                 auto& boid = boids[i];
