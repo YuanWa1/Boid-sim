@@ -14,6 +14,10 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(raylib)
 
-add_executable(Boid_sim Main.cpp)
+add_executable(Boid_sim Main.cpp
+        Entity.cpp
+        Boid.cpp
+        Predator.cpp
+)
 
 target_link_libraries(Boid_sim PRIVATE raylib)
