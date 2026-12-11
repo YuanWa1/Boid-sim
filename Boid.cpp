@@ -8,7 +8,7 @@ Boid::Boid(int screenWidth, int screenHeight) {
     type = EntityType::Boid;
     color = BLACK;
 
-    float initialSpeed = GetRandomValue(60,80);
+    int initialSpeed = GetRandomValue(60,80);
 
     radius = static_cast<float>(GetRandomValue(0, 100)) / 100.0f + 5.0f;
 
@@ -41,8 +41,10 @@ void Boid::update(float dt) {
     }
 
     if (currentSteering.neighborCount > 0) {
-        totalForce += (Vector2Normalize(currentSteering.alignment / currentSteering.neighborCount) * maxSpeed - velocity) * alignmentWeight;
-        totalForce += (Vector2Normalize((currentSteering.cohesion / currentSteering.neighborCount) - center_position)* maxSpeed - velocity) * cohesionWeight;
+        totalForce += (Vector2Normalize(currentSteering.alignment / static_cast<float>(currentSteering.neighborCount))
+                        * maxSpeed - velocity) * alignmentWeight;
+        totalForce += (Vector2Normalize((currentSteering.cohesion / static_cast<float>(currentSteering.neighborCount))
+                        - center_position) * maxSpeed - velocity) * cohesionWeight;
     }
 
     totalForce = Vector2ClampValue(totalForce, 0.0f, maxForce);
@@ -58,7 +60,7 @@ void Boid::draw() {
 
     if (Vector2Length(velocity) < 0.0001f)
     {
-        forward = (Vector2){ 1.0f, 0.0f };
+        forward = Vector2{ 1.0f, 0.0f };
     }
 
     Vector2 right = {
